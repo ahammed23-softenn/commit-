@@ -1,0 +1,1085 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum Element
+{
+    Normal,
+    Fire,
+    Water,
+    Earth,
+    Air
+}
+
+// --- BASE ENTITY CLASSES ---
+
+public abstract class Entity
+{
+    public string Id { get; protected set; }
+    public string Name { get; protected set; }
+    public int Health { get; set; }
+    public bool IsAlive => Health > 0;
+    public Zone CurrentZone { get; set; }
+
+    public Entity(string id, string name, int health)
+    {
+        Id = id;
+        Name = name;
+        Health = health;
+    }
+
+    public void TakeDamage(int damage)
+    {
+        Health -= damage;
+        if (Health < 0) Health = 0;
+    }
+}
+
+public class Monster : Entity
+{
+    public int AttackPower { get; private set; } = 5;
+    public Element MonsterElement { get; private set; }
+
+    public Monster(string id, string name, int health, int attackPower, Element element) 
+        : base(id, name, health)
+    {
+        AttackPower = attackPower;
+        MonsterElement = element;
+    }
+    
+    public virtual void PerformAction(Game game) 
+    {
+        // Stub for later commits
+    }
+}
+
+public class Player : Entity
+{
+    public string PlayerClass { get; set; } = "Warrior";
+    public int Power { get; set; } = 10;
+    public int Defence { get; set; } = 5;
+    public int Mana { get; set; } = 100;
+
+    public Weapon EquippedWeapon { get; set; }
+    public List<Object> Inventory { get; private set; } = new List<Object>();
+    
+    public bool HasCrown { get; set; } = false;
+    public int RoundsWithCrown { get; set; } = 0;
+
+    public Player(string name) : base(Guid.NewGuid().ToString(), name, 100)
+    {
+        EquippedWeapon = new Weapon("W0", "Fists", 5, Element.Normal);
+    }
+    
+    // Stub for TDD (Aakash Commit #2)
+    public bool ConsumeMana(int amount)
+    {
+        return false;
+    }
+
+    // Stub for TDD (Aakash Commit #3)
+    public void UpgradeClass(string newClass, int powerIncrease, int defenceIncrease)
+    {
+    }
+
+    public void IncrementCrownRounds()
+    {
+        if (HasCrown) RoundsWithCrown++;
+    }
+
+    // Stub for Syed Commit #4
+    public void PickUpCrown(Crown crown, Zone zone)
+    {
+        
+    }
+}
+
+// --- GAME OBJECTS & SYSTEMS ---
+
+public class Weapon : Object
+{
+    public int Damage { get; private set; }
+    public Element WeaponElement { get; private set; }
+
+    public Weapon(string id, string name, int damage, Element element)
+        : base(id, name)
+    {
+        Damage = damage;
+        WeaponElement = element;
+    }
+}
+
+public class Crown : Object
+{
+    public Crown(string id, string name) : base(id, name) { }
+}
+
+public abstract class Object
+{
+    public string Id { get; protected set; }
+    public string Name { get; protected set; }
+
+    public Object(string id, string name)
+    {
+        Id = id;
+        Name = name;
+    }
+}
+
+public enum BiomeType { Forest, Desert, Mountain, Swampland }
+
+public class Zone
+{
+    public string Name { get; private set; }
+    public BiomeType Biome { get; private set; }
+    public List<Zone> AdjacentZones { get; private set; } = new List<Zone>();
+    public List<Monster> Monsters { get; private set; } = new List<Monster>();
+    public List<Object> Objects { get; private set; } = new List<Object>();
+    public List<Player> Players { get; private set; } = new List<Player>(); // Needed for Monster targeting
+
+    public Zone(string name, BiomeType biome)
+    {
+        Name = name;
+        Biome = biome;
+    }
+
+    public void AddAdjacentZone(Zone zone) => AdjacentZones.Add(zone);
+    public void AddMonster(Monster monster) => Monsters.Add(monster);
+    public void RemoveMonster(Entity monster) => Monsters.Remove(monster as Monster);
+    public void AddObject(Object obj) => Objects.Add(obj);
+    public void RemoveObject(Object obj) => Objects.Remove(obj);
+}
+
+// Combat System (Static for global access)
+public static class CombatSystem
+{
+    public static void PlayerAttack(Player attacker, Monster target)
+    {
+        if (!target.IsAlive) return;
+
+        int baseDamage = attacker.Power + attacker.EquippedWeapon.Damage;
+        Element attackElement = attacker.EquippedWeapon.WeaponElement;
+        int finalDamage = baseDamage;
+
+        // Implementation of Sajan's elemental damage mitigation (Sajan Commit #3)
+        // Implementation of Aakash's defense mitigation (Aakash Commit #4)
+
+        target.TakeDamage(finalDamage);
+    }
+
+    public static void MonsterAttack(Monster attacker, Player target)
+    {
+        // Stub for TDD (Syed Commit #2)
+    }
+}
+
+// --- GAME MANAGEMENT ---
+
+public class Game
+{
+    public Dictionary<string, Zone> Map { get; private set; } = new Dictionary<string, Zone>();
+    public List<Player> Players { get; private set; } = new List<Player>();
+    public const int CrownHoldingRoundsToWin = 3;
+
+    public void InitializeGame(int numberOfPlayers)
+    {
+        // Zone setup (Sajan Commit #2)
+        
+        // Player initialization
+        for (int i = 0; i < numberOfPlayers; i++)
+        {
+            var player = new Player($"Player {i + 1}");
+            Players.Add(player);
+            // Place player in the starting zone (Z1)
+            if (Map.TryGetValue("Z1", out var startingZone))
+            {
+                player.CurrentZone = startingZone;
+            }
+        }
+    }
+
+    public void StartGameLoop()
+    {
+        // ... (Game loop logic)
+    }
+
+    private bool CheckForWinCondition()
+    {
+        return false;
+    }
+}
+
+// --- PROGRAM ENTRY POINT ---
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        var game = new Game();
+        game.InitializeGame(3);
+        game.StartGameLoop();
+    }
+}
+
+// --- BOSS MONSTER CLASS (Syed Commit #3) ---
+
+public class BossMonster : Monster
+{
+    public BossMonster(string id, string name, int health, int attackPower, Element element) 
+        : base(id, name, health, attackPower, element)
+    {
+    }
+}
+```eof
+```{csharp:NUnit Test Suite:GameTests.cs}
+using NUnit.Framework;
+using System.Linq;
+
+[TestFixture]
+public class PlayerTests
+{
+    protected Player _player;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _player = new Player("TestPlayer");
+    }
+}
+
+[TestFixture]
+public class MonsterTests
+{
+    protected Monster _monster;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _monster = new Monster("M1", "Goblin", 50, 5, Element.Fire);
+    }
+}
+
+[TestFixture]
+public class ZoneGameTests
+{
+    [Test]
+    public void InitialGame_CreatesMapWithZones()
+    {
+        var game = new Game();
+        game.InitializeGame(1);
+        // This test will likely fail until Sajan #2
+        Assert.That(game.Map.Count, Is.GreaterThan(0)); 
+    }
+}
+```eof
+
+---
+
+## Commit Schedule: Full Code Blocks (24 Commits)
+
+### Session 1: TDD Stubs and Initial Fixes
+
+| Time | Member | Commit # | Action & Focus | Files Modified & Code Content |
+| :--- | :--- | :--- | :--- | :--- |
+| **10:00 AM** | **Syed** | **Syed #1 (TDD Stub)** | Write the failing test for Monster Attack damage. | ```csharp:NUnit Test Suite:GameTests.cs
+// ...
+[TestFixture]
+public class MonsterTests
+{
+    protected Monster _monster;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _monster = new Monster("M1", "Goblin", 50, 5, Element.Fire);
+    }
+    
+    // SYED: TDD Commit 1: Test Monster Attack (Monster should deal damage to player)
+    [Test]
+    public void Monster_Attack_DealsBaseDamage()
+    {
+        var target = new Player("Victim");
+        int initialHealth = target.Health;
+        // This relies on CombatSystem.MonsterAttack to exist
+        CombatSystem.MonsterAttack(_monster, target); 
+        // We assume a simple 1:1 damage to health reduction for the base case
+        Assert.That(target.Health, Is.EqualTo(initialHealth - _monster.AttackPower));
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **10:15 AM** | **Aakash** | **Aakash #1 (TDD Stub)** | Write the failing test for Player Mana consumption. | ```csharp:NUnit Test Suite:GameTests.cs
+// ...
+[TestFixture]
+public class PlayerTests
+{
+    protected Player _player;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _player = new Player("TestPlayer");
+    }
+    
+    // AAKASH: TDD Commit 1: Test Mana Consumption
+    [Test]
+    public void Player_ConsumeMana_ReducesMana()
+    {
+        _player.Mana = 50;
+        // This test is written before implementation of ConsumeMana's body
+        bool success = _player.ConsumeMana(20); 
+        Assert.That(success, Is.True);
+        Assert.That(_player.Mana, Is.EqualTo(30));
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **10:30 AM** | **Sajan** | **Sajan #1 (TDD Stub)** | Write the failing test for Elemental Nullification. **(OVERLAP #1)** | ```csharp:NUnit Test Suite:GameTests.cs
+// ...
+[TestFixture]
+public class ZoneGameTests
+{
+    // SAJAN: TDD Commit 2: Test elemental nullification 
+    [Test]
+    public void CombatSystem_PlayerAttack_SameElementDealsZeroDamage()
+    {
+        var attacker = new Player("TestAttacker");
+        attacker.EquippedWeapon = new Weapon("W1", "Fireball Wand", 50, Element.Fire);
+        var target = new Monster("M2", "Fire Elemental", 50, 5, Element.Fire);
+        
+        CombatSystem.PlayerAttack(attacker, target);
+        // Damage should be zero due to elemental immunity
+        Assert.That(target.Health, Is.EqualTo(50)); 
+    }
+    
+    [Test]
+    public void InitialGame_CreatesMapWithZones()
+// ... (rest of file remains the same)
+```eof |
+| **1:00 PM** | **Aakash** | **Aakash #2 (TDD Fix)** | Implement `Player.ConsumeMana()` logic to pass TDD #1. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Player : Entity
+{
+    // ... (existing properties)
+    
+    // AAKASH: Implement Mana/Stamina usage logic. (TDD Fix #1)
+    public bool ConsumeMana(int amount)
+    {
+        if (Mana >= amount)
+        {
+            Mana -= amount;
+            return true;
+        }
+        return false;
+    }
+
+    // ... (rest of class remains the same)
+```eof |
+| **2:30 PM** | **Syed** | **Syed #2 (TDD Fix)** | Implement basic `CombatSystem.MonsterAttack()` logic to pass TDD #1. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public static class CombatSystem
+{
+    // ... (PlayerAttack stub)
+
+    // SYED: Implement MonsterAttack logic (TDD Fix #1)
+    public static void MonsterAttack(Monster attacker, Player target)
+    {
+        if (!target.IsAlive) return;
+
+        // Apply Monster's AttackPower as damage to player.
+        int damage = attacker.AttackPower;
+        target.TakeDamage(damage);
+        Console.WriteLine($"{attacker.Name} attacks {target.Name} for {damage} damage.");
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **4:00 PM** | **Sajan** | **Sajan #2 (Feature)** | Implement Zone linking and detailed map setup. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Game
+{
+    // ... (existing properties)
+
+    public void InitializeGame(int numberOfPlayers)
+    {
+        // SAJAN: Zone setup (Feature #1)
+        var zone1 = new Zone("Z1: Starting Forest", BiomeType.Forest);
+        var zone2 = new Zone("Z2: Desert Ruins", BiomeType.Desert);
+        var zone3 = new Zone("Z3: Mountain Pass", BiomeType.Mountain);
+        var zone4 = new Zone("Z4: Swampland Boss Zone", BiomeType.Swampland);
+
+        zone1.AddAdjacentZone(zone2); zone2.AddAdjacentZone(zone1);
+        zone2.AddAdjacentZone(zone3); zone3.AddAdjacentZone(zone2);
+        zone3.AddAdjacentZone(zone4); zone4.AddAdjacentZone(zone3);
+        zone4.AddAdjacentZone(zone1); zone1.AddAdjacentZone(zone4); // Cycle map
+
+        Map.Add("Z1", zone1); Map.Add("Z2", zone2); Map.Add("Z3", zone3); Map.Add("Z4", zone4);
+
+        // SYED: Placeholder for Monsters and Crown placement (using basic Monster class until Commit #3)
+        var crown = new Crown(Guid.NewGuid().ToString(), "The Royal Crown");
+        var boss = new BossMonster(Guid.NewGuid().ToString(), "Arch-Lich", 1000, 50, Element.Fire);
+        zone4.AddObject(crown);
+        boss.CurrentZone = zone4; 
+        zone4.AddMonster(boss);
+
+        // Player initialization
+        for (int i = 0; i < numberOfPlayers; i++)
+        {
+            var player = new Player($"Player {i + 1}");
+            Players.Add(player);
+            // Place player in the starting zone (Z1)
+            if (Map.TryGetValue("Z1", out var startingZone))
+            {
+                player.CurrentZone = startingZone;
+                startingZone.Players.Add(player); // Add player to zone's list
+            }
+        }
+    }
+// ... (rest of file remains the same)
+```eof |
+
+---
+
+### Session 2: Core Features & Overlap
+
+| Time | Member | Commit # | Action & Focus | Files Modified & Code Content |
+| :--- | :--- | :--- | :--- | :--- |
+| **7:00 PM** | **Aakash** | **Aakash #3 (TDD Fix & Stub)** | Implement `Player.UpgradeClass()` and write the final TDD test stub. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Player : Entity
+{
+    // ...
+    // AAKASH: Implement class upgrade logic (TDD Fix #2)
+    public void UpgradeClass(string newClass, int powerIncrease, int defenceIncrease)
+    {
+        PlayerClass = newClass;
+        Power += powerIncrease;
+        Defence += defenceIncrease;
+    }
+
+    public void IncrementCrownRounds()
+// ... (rest of file remains the same)
+
+// ...
+[TestFixture]
+public class MonsterTests
+{
+    // ... (existing code)
+    
+    // SYED: TDD Commit 3: Test BossMonster initial defense
+    [Test]
+    public void BossMonster_Initialization_SetsDefenseCorrectly()
+    {
+        var boss = new BossMonster("B1", "Lich", 1000, 50, Element.Fire);
+        Assert.That(boss.Defence, Is.EqualTo(10));
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **8:00 PM** | **Sajan** | **Sajan #3 (TDD Fix)** | Implement **Elemental Nullification** logic. **(OVERLAP #3)** | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public static class CombatSystem
+{
+    public static void PlayerAttack(Player attacker, Monster target)
+    {
+        if (!target.IsAlive) return;
+
+        int baseDamage = attacker.Power + attacker.EquippedWeapon.Damage;
+        Element attackElement = attacker.EquippedWeapon.WeaponElement;
+        int finalDamage = baseDamage;
+
+        // SAJAN: Implements elemental nullification (TDD Fix #2)
+        if (attackElement != Element.Normal && attackElement == target.MonsterElement)
+        {
+            finalDamage = 0; // Same elemental attack nullifies damage
+            Console.WriteLine($"Attack nullified! {attackElement} vs {target.MonsterElement}.");
+        }
+
+        // Implementation of Aakash's defense mitigation (Aakash Commit #4)
+
+        target.TakeDamage(finalDamage);
+    }
+// ... (rest of file remains the same)
+```eof |
+| **8:30 PM** | **Aakash** | **Aakash #4 (Feature)** | Complete full combat damage calculation. **(OVERLAP #4)** | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public static class CombatSystem
+{
+    public static void PlayerAttack(Player attacker, Monster target)
+    {
+        if (!target.IsAlive) return;
+
+        int baseDamage = attacker.Power + attacker.EquippedWeapon.Damage;
+        Element attackElement = attacker.EquippedWeapon.WeaponElement;
+        int finalDamage = baseDamage;
+
+        // SAJAN: Implements elemental nullification
+        if (attackElement != Element.Normal && attackElement == target.MonsterElement)
+        {
+            finalDamage = 0; // Same elemental attack nullifies damage
+            Console.WriteLine($"Attack nullified! {attackElement} vs {target.MonsterElement}.");
+        }
+
+        // AAKASH: Apply defense mitigation (Feature #1)
+        int defenseValue = 0;
+        if (target is BossMonster boss) 
+        {
+            defenseValue = boss.Defence; // Uses Syed's BossMonster Defence
+        }
+        else
+        {
+            defenseValue = target.AttackPower / 2; // Simple defense for normal monsters
+        }
+        
+        finalDamage = Math.Max(1, finalDamage - defenseValue); // Max 1 damage minimum
+
+        target.TakeDamage(finalDamage);
+        Console.WriteLine($"{attacker.Name} deals {finalDamage} damage to {target.Name}.");
+    }
+// ... (rest of file remains the same)
+```eof |
+
+---
+
+### Session 3: Win Conditions and Pattern Application
+
+| Time | Member | Commit # | Action & Focus | Files Modified & Code Content |
+| :--- | :--- | :--- | :--- | :--- |
+| **10:00 AM**| **Sajan** | **Sajan #4 (Feature)** | Implement Win Condition (Last Man Standing). | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+    public void StartGameLoop()
+    {
+        // ... (existing code)
+    }
+
+    private bool CheckForWinCondition()
+    {
+        // SAJAN: Check Last Man Standing (Feature #2)
+        int activePlayers = Players.Count(p => p.IsAlive);
+        if (activePlayers <= 1 && Players.Count > 0)
+        {
+            var winner = Players.FirstOrDefault(p => p.IsAlive);
+            if (winner != null)
+            {
+                Console.WriteLine($"Winner by Last Man Standing: {winner.Name}!");
+            }
+            return true;
+        }
+
+        // Check Crown Holding (Sajan Commit #6)
+        return false;
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **11:30 AM**| **Syed** | **Syed #4 (Feature)** | Implement Crown pickup and Object removal logic. **(OVERLAP #5)** | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Player : Entity
+{
+    // ... (existing properties)
+
+    // SYED: Crown Pickup Logic (Feature #2)
+    public void PickUpCrown(Crown crown, Zone zone) 
+    {
+        HasCrown = true;
+        RoundsWithCrown = 0;
+        Inventory.Add(crown);
+        zone.RemoveObject(crown); // Cleanup: remove from the zone's object list
+        Console.WriteLine($"{Name} picked up the Crown!");
+    }
+    
+    public void IncrementCrownRounds()
+    // ... (rest of file remains the same)
+```eof |
+| **1:00 PM** | **Aakash** | **Aakash #5 (Feature)** | Implement removal of defeated monsters from the zone. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public static class CombatSystem
+{
+    public static void PlayerAttack(Player attacker, Monster target)
+    {
+        // ... (existing combat logic)
+
+        target.TakeDamage(finalDamage);
+        Console.WriteLine($"{attacker.Name} deals {finalDamage} damage to {target.Name}.");
+        
+        // AAKASH: Dead Entity Removal (Feature #2)
+        if (!target.IsAlive)
+        {
+            target.CurrentZone.RemoveMonster(target);
+            Console.WriteLine($"The {target.Name} was defeated!");
+        }
+    }
+// ... (rest of file remains the same)
+```eof |
+| **2:30 PM** | **Syed** | **Syed #5 (Pattern 1)** | Apply **Factory Method** for Monster creation. | ```csharp:Game Core Logic and Classes:GameCore.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// SYED: Pattern 1: Factory Method Pattern (New Interfaces/Classes)
+public interface IMonsterFactory
+{
+    Monster CreateMonster(string id, Element element);
+    BossMonster CreateBoss(string id);
+}
+
+public class BasicMonsterFactory : IMonsterFactory
+{
+    public Monster CreateMonster(string id, Element element)
+    {
+        switch (element)
+        {
+            case Element.Fire: return new Monster(id, "Fire Imp", 40, 7, element);
+            case Element.Water: return new Monster(id, "Water Spirit", 35, 6, element);
+            default: return new Monster(id, "Goblin", 50, 5, element);
+        }
+    }
+    
+    public BossMonster CreateBoss(string id)
+    {
+        return new BossMonster(id, "Arch-Lich", 1000, 50, Element.Fire); // Uses Syed's BossMonster
+    }
+}
+// ... (existing classes)
+public class Game
+{
+    // ... (existing properties)
+    public void InitializeGame(int numberOfPlayers)
+    {
+        var factory = new BasicMonsterFactory(); // Use the factory
+
+        // SAJAN: Zone setup (Feature #1)
+        var zone1 = new Zone("Z1: Starting Forest", BiomeType.Forest);
+        // ... (rest of zone definitions)
+        Map.Add("Z1", zone1); Map.Add("Z2", zone2); Map.Add("Z3", zone3); Map.Add("Z4", zone4);
+
+        // SYED: Monsters and Crown placement, updated to use Factory
+        var crown = new Crown(Guid.NewGuid().ToString(), "The Royal Crown");
+        var boss = factory.CreateBoss(Guid.NewGuid().ToString()); // Use factory
+        zone4.AddObject(crown);
+        boss.CurrentZone = zone4; 
+        zone4.AddMonster(boss);
+
+        // ... (Player initialization)
+    }
+    // ... (rest of file remains the same)
+```eof |
+| **3:00 PM** | **Aakash** | **Aakash #6 (Pattern 1)** | Apply **Decorator Pattern** for Player upgrades. | ```csharp:Game Core Logic and Classes:GameCore.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// AAKASH: Pattern 1: Decorator Pattern (New Interfaces/Classes)
+public interface ICharacter
+{
+    string Name { get; }
+    int Power { get; }
+    int Defence { get; }
+}
+public abstract class CharacterDecorator : ICharacter
+{
+    protected ICharacter _decoratedCharacter;
+
+    public CharacterDecorator(ICharacter decoratedCharacter)
+    {
+        _decoratedCharacter = decoratedCharacter;
+    }
+
+    public virtual string Name => _decoratedCharacter.Name;
+    public virtual int Power => _decoratedCharacter.Power;
+    public virtual int Defence => _decoratedCharacter.Defence;
+}
+public class StatBoostDecorator : CharacterDecorator
+{
+    private int _powerBoost;
+    private int _defenceBoost;
+    public StatBoostDecorator(ICharacter decoratedCharacter, int powerBoost, int defenceBoost)
+        : base(decoratedCharacter)
+    {
+        _powerBoost = powerBoost;
+        _defenceBoost = defenceBoost;
+    }
+    public override int Power => base.Power + _powerBoost;
+    public override int Defence => base.Defence + _defenceBoost;
+}
+
+public class Player : Entity, ICharacter // Player now implements ICharacter
+{
+    // ... (existing properties)
+    public Player(string name) : base(Guid.NewGuid().ToString(), name, 100)
+    {
+        EquippedWeapon = new Weapon("W0", "Fists", 5, Element.Normal);
+    }
+    
+    // AAKASH: Updated UpgradeClass logic to simulate Decorator use (Feature/Fix #2)
+    public void UpgradeClass(string newClass, int powerIncrease, int defenceIncrease)
+    {
+        // For simplicity in this file, we update base stats, but a full Decorator implementation
+        // would require Player to wrap the decorator and access decorated properties (Power, Defence).
+        PlayerClass = newClass;
+        Power += powerIncrease;
+        Defence += defenceIncrease;
+        Console.WriteLine($"{Name} upgraded to {newClass}!");
+    }
+    // ... (rest of class remains the same)
+```eof |
+| **3:30 PM** | **Sajan** | **Sajan #5 (Pattern 1)** | Apply **Strategy Pattern** for zone movement validation. | ```csharp:Game Core Logic and Classes:GameCore.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// SAJAN: Pattern 1: Strategy Pattern (New Interfaces/Classes)
+public interface IMovementStrategy
+{
+    bool CanEnter(Player player, Zone zone);
+}
+
+public class ForestMovementStrategy : IMovementStrategy
+{
+    public bool CanEnter(Player player, Zone zone)
+    {
+        return true; 
+    }
+}
+
+public class SwamplandMovementStrategy : IMovementStrategy
+{
+    public bool CanEnter(Player player, Zone zone)
+    {
+        // Example: Only players above level 5 can move easily through the Swampland
+        if (player.Power < 15) 
+        {
+            Console.WriteLine("Swampland requires high power! Movement failed.");
+            return false;
+        }
+        return true;
+    }
+}
+// ... (existing classes)
+public class Zone
+{
+    // ... (existing properties)
+    private IMovementStrategy _movementStrategy;
+
+    public Zone(string name, BiomeType biome)
+    {
+        Name = name;
+        Biome = biome;
+        
+        // Assign the appropriate strategy
+        _movementStrategy = biome switch
+        {
+            BiomeType.Swampland => new SwamplandMovementStrategy(),
+            _ => new ForestMovementStrategy(),
+        };
+    }
+    
+    // New validation method using the strategy
+    public bool IsMovementValid(Player player) => _movementStrategy.CanEnter(player, this);
+    
+    // ... (rest of class remains the same)
+```eof |
+
+---
+
+### Final Individual Commits (Meeting 8 Commit Minimum)
+
+| Time | Member | Commit # | Action & Focus | Files Modified & Code Content |
+| :--- | :--- | :--- | :--- | :--- |
+| **4:00 PM** | **Sajan** | **Sajan #6 (Feature)** | Complete **Crown Holding Win Condition** logic. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+    private bool CheckForWinCondition()
+    {
+        // SAJAN: Check Last Man Standing (Feature #2)
+        int activePlayers = Players.Count(p => p.IsAlive);
+        if (activePlayers <= 1 && Players.Count > 0)
+        {
+            // ... (existing Last Man Standing logic)
+            return true;
+        }
+
+        // SAJAN: Check Crown Holding (Feature #3)
+        foreach (var player in Players)
+        {
+            if (player.HasCrown && player.RoundsWithCrown >= CrownHoldingRoundsToWin)
+            {
+                Console.WriteLine($"{player.Name} wins by holding the Crown for {CrownHoldingRoundsToWin} rounds!");
+                return true;
+            }
+        }
+        return false;
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **5:00 PM** | **Syed** | **Syed #6 (Feature)** | Implement Monster AI stub (`PerformAction`). | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Monster : Entity
+{
+    // ... (existing properties)
+    
+    // SYED: Monster AI logic (Feature #3)
+    public virtual void PerformAction(Game game) 
+    {
+        Console.WriteLine($"--- {Name}'s Turn ---");
+        // Simple AI: Attack the first player in the zone
+        var targetPlayer = CurrentZone.Players.FirstOrDefault(p => p.IsAlive);
+        if (targetPlayer != null)
+        {
+            CombatSystem.MonsterAttack(this, targetPlayer);
+        }
+        else
+        {
+            Console.WriteLine($"{Name} patrols {CurrentZone.Name}.");
+        }
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **6:00 PM** | **Aakash** | **Aakash #7 (Pattern 2)** | Apply **Command Pattern** for player actions. | ```csharp:Game Core Logic and Classes:GameCore.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// AAKASH: Pattern 2: Command Pattern (New Interfaces/Classes)
+public interface IPlayerCommand
+{
+    void Execute();
+}
+
+public class AttackCommand : IPlayerCommand
+{
+    private Player _attacker;
+    private Monster _target;
+
+    public AttackCommand(Player attacker, Monster target)
+    {
+        _attacker = attacker;
+        _target = target;
+    }
+
+    public void Execute()
+    {
+        CombatSystem.PlayerAttack(_attacker, _target);
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **7:00 PM** | **Sajan** | **Sajan #7 (Pattern 2)** | Apply **Singleton Pattern** to the `Game` class. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+// --- GAME MANAGEMENT ---
+
+// SAJAN: Pattern 2: Singleton Pattern
+public class Game
+{
+    private static Game _instance;
+    public static Game Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = new Game();
+            }
+            return _instance;
+        }
+    }
+    
+    // Private constructor enforces a single instance
+    private Game() { } 
+
+    public Dictionary<string, Zone> Map { get; private set; } = new Dictionary<string, Zone>();
+    // ... (rest of class remains the same)
+}
+
+// --- PROGRAM ENTRY POINT ---
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Usage changes to Game.Instance
+        var game = Game.Instance;
+        game.InitializeGame(3);
+        game.StartGameLoop();
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **8:00 PM** | **Syed** | **Syed #7 (Pattern 2)** | Apply **Observer Pattern** to monitor Crown status. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+// SYED: Pattern 2: Observer Pattern (New Interfaces/Classes)
+public interface ICrownObserver
+{
+    void OnCrownStateChange(Player player, bool pickedUp);
+}
+
+public class Game : ICrownObserver
+{
+    // ... (existing properties)
+
+    // Implementation of Observer interface
+    public void OnCrownStateChange(Player player, bool pickedUp)
+    {
+        if (pickedUp)
+        {
+            Console.WriteLine($"[GAME ALERT] {player.Name} picked up the Crown!");
+        }
+        else
+        {
+            Console.WriteLine($"[GAME ALERT] {player.Name} dropped the Crown!");
+        }
+    }
+    
+    public void InitializeGame(int numberOfPlayers)
+    {
+        // ... (existing code)
+        // Add logic here to register Game as an observer to the Crown/Zone check
+    }
+    // ... (rest of file remains the same)
+}
+// ... (rest of file remains the same)
+```eof |
+| **9:00 PM** | **Aakash** | **Aakash #8 (MINIMUM MET)** | Apply **State Pattern** for Player status effects. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+// AAKASH: Pattern 3: State Pattern (New Interfaces/Classes)
+public interface IPlayerState
+{
+    void HandleTurn(Player player, Game game);
+    void TakeDamage(Player player, int damage);
+}
+
+public class NormalState : IPlayerState
+{
+    public void HandleTurn(Player player, Game game)
+    {
+        Console.WriteLine($"{player.Name} is in Normal state, ready to act.");
+        // Player performs their normal turn logic here
+    }
+    public void TakeDamage(Player player, int damage)
+    {
+        player.Health -= damage;
+    }
+}
+
+public class StunnedState : IPlayerState
+{
+    public void HandleTurn(Player player, Game game)
+    {
+        Console.WriteLine($"{player.Name} is Stunned and loses a turn.");
+        player.CurrentState = new NormalState(); // Stun wears off
+    }
+    public void TakeDamage(Player player, int damage)
+    {
+        player.Health -= damage / 2; // Stunned gives half damage reduction example
+    }
+}
+
+public class Player : Entity, ICharacter 
+{
+    // ... (existing properties)
+    public IPlayerState CurrentState { get; set; }
+
+    public Player(string name) : base(Guid.NewGuid().ToString(), name, 100)
+    {
+        EquippedWeapon = new Weapon("W0", "Fists", 5, Element.Normal);
+        CurrentState = new NormalState(); // Initial state
+    }
+    
+    // Override TakeDamage to use State
+    public new void TakeDamage(int damage)
+    {
+        CurrentState.TakeDamage(this, damage);
+        if (Health < 0) Health = 0;
+    }
+    // ... (rest of class remains the same)
+```eof |
+| **9:30 PM** | **Syed** | **Syed #8 (MINIMUM MET)** | Apply **Template Method** for Monster actions. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+public class Monster : Entity
+{
+    // ... (existing properties)
+    
+    // SYED: Pattern 3: Template Method (Monster is the template)
+    public sealed override void PerformAction(Game game) 
+    {
+        Console.WriteLine($"--- {Name}'s Turn ---");
+        if (CheckForTarget(game))
+        {
+            ExecuteAttack(game);
+        }
+        else
+        {
+            TryMove(game);
+        }
+    }
+
+    // Primitive Operations (Protected virtual methods)
+    protected virtual bool CheckForTarget(Game game) 
+    {
+        var targetPlayer = CurrentZone.Players.FirstOrDefault(p => p.IsAlive);
+        return targetPlayer != null;
+    }
+    protected virtual void ExecuteAttack(Game game) 
+    {
+        var targetPlayer = CurrentZone.Players.FirstOrDefault(p => p.IsAlive);
+        if (targetPlayer != null)
+        {
+            CombatSystem.MonsterAttack(this, targetPlayer);
+        }
+    }
+    protected virtual void TryMove(Game game) 
+    {
+        Console.WriteLine($"{Name} is patrolling.");
+    }
+}
+
+public class BossMonster : Monster
+{
+    // ... (existing properties)
+    
+    // Overriding a primitive operation to enforce Boss always guards the Crown zone
+    protected override void TryMove(Game game)
+    {
+        Console.WriteLine($"{Name} guards the Crown Zone and refuses to move.");
+    }
+}
+// ... (rest of file remains the same)
+```eof |
+| **10:00 PM**| **Sajan** | **Sajan #8 (MINIMUM MET)** | Apply **Adapter Pattern** for logging. | ```csharp:Game Core Logic and Classes:GameCore.cs
+// ...
+// SAJAN: Pattern 3: Adapter Pattern (New Interfaces/Classes)
+public interface ILogger
+{
+    void Log(string message);
+}
+
+public class ConsoleAdapter : ILogger
+{
+    public void Log(string message)
+    {
+        // Adapts the standard Console WriteLine method
+        Console.WriteLine($"[LOG] {DateTime.Now:HH:mm:ss} - {message}");
+    }
+}
+
+// Example: Use the logger throughout the game for consistent output
+public static class CombatSystem
+{
+    private static readonly ILogger _logger = new ConsoleAdapter();
+    
+    public static void PlayerAttack(Player attacker, Monster target)
+    {
+        // ...
+        _logger.Log($"{attacker.Name} deals {finalDamage} damage to {target.Name}."); // Using adapter
+        // ...
+    }
+
+    public static void MonsterAttack(Monster attacker, Player target)
+    {
+        // ...
+        _logger.Log($"{attacker.Name} attacks {target.Name} for {damage} damage."); // Using adapter
+    }
+}
+// ... (rest of file remains the same)
+```eof |
